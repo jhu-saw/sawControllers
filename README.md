@@ -3,9 +3,15 @@ sawControllers
 
 Miscellaneous robot controllers 
 
+License
+-------
+
+You may use sawControllers under either the [MIT License](LICENSE) or the
+[CISST Software License Agreement](LICENSE-CISST), at your option.
+In the source headers, `LicenseRef-CISST` refers to `LICENSE-CISST`.
+
 Links
 =====
- * License: http://github.com/jhu-cisst/cisst/blob/master/license.txt
  * JHU-LCSR software: http://jhu-lcsr.github.io/software/
  
 Dependencies

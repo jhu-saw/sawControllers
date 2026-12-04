@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT OR LicenseRef-CISST
+
 #include <sawControllers/mtsController.h>
 #include <cisstMultiTask/mtsInterfaceProvided.h>
 
