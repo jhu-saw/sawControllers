@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT OR LicenseRef-CISST
+
 
 // check if this module is build as a DLL
 #ifdef sawControllersQt_EXPORTS

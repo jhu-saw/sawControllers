@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT OR LicenseRef-CISST
+
 #include <cisstCommon/cmnPath.h>
 #include <sawControllers/osaPDGC.h>
 

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT OR LicenseRef-CISST
+
 
 #ifndef _osaPDGC_h
 #define _osaPDGC_h

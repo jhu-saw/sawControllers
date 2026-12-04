@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT OR LicenseRef-CISST
+
 
 #ifndef _osaGravityCompensation_h
 #define _osaGravityCompensation_h

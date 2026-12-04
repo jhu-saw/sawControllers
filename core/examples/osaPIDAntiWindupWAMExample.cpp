@@ -1,22 +1,9 @@
-/*-*- Mode: C++; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-   */
-/*ex: set filetype=cpp softtabstop=4 shiftwidth=4 tabstop=4 cindent expandtab:*/
+// SPDX-License-Identifier: MIT OR LicenseRef-CISST
+// Copyright (c) 2012 Johns Hopkins University
 
-/*
-  $Id: osaFTControlWAMExample.cpp 3181 2011-11-15 15:41:28Z sleonard $
-
-  Author(s):  Simon Leonard
-  Created on: 2013-07-22
-
-  (C) Copyright 2012 Johns Hopkins University (JHU), All Rights Reserved.
-
---- begin cisst license - do not edit ---
-
-This software is provided "as is" under an open source license, with
-no warranty.  The complete license can be found in license.txt and
-http://www.cisst.org/cisst/license.txt.
-
---- end cisst license ---
-*/
+// $Id: osaFTControlWAMExample.cpp 3181 2011-11-15 15:41:28Z sleonard $
+// Authors: Simon Leonard
+// Created on: 2013-07-22
 
 /*
   This program moves the joints between an initial position qi to a final

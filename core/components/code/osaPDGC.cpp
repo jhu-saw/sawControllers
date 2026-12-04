@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT OR LicenseRef-CISST
+
 #include <sawControllers/osaPDGC.h>
 
 osaPDGC::osaPDGC( const std::string& robfile, 
