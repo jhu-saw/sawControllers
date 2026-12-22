@@ -12,8 +12,8 @@
 #include <cisstParameterTypes/prmStateJoint.h>
 #include <cisstParameterTypes/prmConfigurationJoint.h>
 #include <cisstParameterTypes/prmPositionJointSet.h>
-#include <eigenqt/Plot2DWidget.h>
-#include <eigenqt/VectorWidget.h>
+#include <EigenQt/Plot2DWidget.h>
+#include <EigenQt/VectorWidget.h>
 
 #include <QCheckBox>
 #include <QLabel>

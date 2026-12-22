@@ -11,7 +11,9 @@ set (REQUIRED_CISST_LIBRARIES
 
 # cisst
 find_package (cisst 1.5 REQUIRED COMPONENTS ${REQUIRED_CISST_LIBRARIES})
-find_package (EigenQt 0.1 CONFIG REQUIRED COMPONENTS Plot)
+if (NOT TARGET EigenQt::Plot)
+  find_package (EigenQt 0.1 CONFIG REQUIRED COMPONENTS Plot)
+endif ()
 
 # for Qt generated header files
 include_directories (${CMAKE_CURRENT_BINARY_DIR})
