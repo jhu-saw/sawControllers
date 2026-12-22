@@ -4,7 +4,7 @@
 // Authors: Zihan Chen, Anton Deguet
 // Created on: 2013-02-22
 
-#include "cisstCommon/cmnLogger.h"
+#include <cisstCommon/cmnLog.h>
 #include <chrono>
 #include <sawControllers/mtsPID.h>
 
@@ -138,7 +138,7 @@ void mtsPID::enforce_position_limits(const bool & enforce)
             if (m_simulation_mode != prmSimulationType::KINEMATIC) {
                 mInterface->SendWarning(this->GetName() + ": unable to enforce position limits since the limits are not set properly");
             }
-            CMN_LOG_CLASS_INIT_VERBOSE << this->GetName() << " enforce_position_limits: using configuration " << m_configuration_js << std::endl;
+            this->Logger()->debug("{} enforce_position_limits: using configuration {}", this->GetName(), m_configuration_js);
         }
     }
     m_enforce_position_limits = false;
@@ -148,7 +148,7 @@ void mtsPID::enforce_position_limits(const bool & enforce)
 void mtsPID::Configure(const std::string & filename)
 {
     mConfigurationStateTable.Start();
-    CMN_LOG_CLASS_INIT_VERBOSE << this->GetName() << " Configure: using " << filename << std::endl;
+    this->Logger()->debug("{} Configure: using {}", this->GetName(), filename);
 
     try {
         std::ifstream json_stream;
@@ -157,10 +157,8 @@ void mtsPID::Configure(const std::string & filename)
 
         json_stream.open(filename.c_str());
         if (!json_reader.parse(json_stream, json_config)) {
-            CMN_LOG_CLASS_INIT_ERROR << "Configure " << this->GetName()
-                                     << ": failed to parse configuration file \""
-                                     << filename << "\"\n"
-                                     << json_reader.getFormattedErrorMessages();
+            this->Logger()->error("Configure {}: failed to parse configuration file \"{}\"\n{}",
+                                  this->GetName(), filename, json_reader.getFormattedErrorMessages());
             exit(EXIT_FAILURE);
         }
 
@@ -168,31 +166,25 @@ void mtsPID::Configure(const std::string & filename)
         const std::string id = json_config["$id"].asString();
         const std::string id_expected = "saw-controllers-pid.schema.json";
         if (id != id_expected) {
-            CMN_LOG_CLASS_INIT_ERROR << "Configure: file " << filename
-                                     << " has incorrect or missing $id, found \"" << id
-                                     << "\", expected \"" << id_expected << "\"" << std::endl;
+            this->Logger()->error("Configure: file {} has incorrect or missing $id, found \"{}\", expected \"{}\"",
+                                  filename, id, id_expected);
             exit(EXIT_FAILURE);
         }
 
         const std::string version = json_config["$version"].asString();
         if (version != "1") {
-            CMN_LOG_CLASS_INIT_ERROR << "Configure: file " << filename
-                                     << " has incorrect or missing $version, found \"" << version
-                                     << "\", expected \"6\"" << std::endl;
+            this->Logger()->error("Configure: file {} has incorrect or missing $version, found \"{}\", expected \"6\"",
+                                  filename, version);
             exit(EXIT_FAILURE);
         }
 
-        CMN_LOG_CLASS_INIT_VERBOSE << "Configure: " << this->GetName()
-                                   << " using file \"" << filename << "\"" << std::endl
-                                   << "----> content of configuration file: " << std::endl
-                                   << json_config << std::endl
-                                   << "<----" << std::endl;
+        this->Logger()->debug("Configure: {} using file \"{}\"\n----> content of configuration file:\n{}\n<----",
+                              this->GetName(), filename, json_config.toStyledString());
 
         const auto jsonPID = json_config["pid"];
         if (jsonPID.isNull()) {
-            CMN_LOG_CLASS_INIT_ERROR << "Configure " << this->GetName()
-                                     << ": failed to find \"pid\" in configuration file \""
-                                     << filename << "\"\n" << std::endl;
+            this->Logger()->error("Configure {}: failed to find \"pid\" in configuration file \"{}\"",
+                                  this->GetName(), filename);
             exit(EXIT_FAILURE);
         }
         cmnDataJSON<mtsPIDConfiguration>::DeSerializeText(m_configuration, jsonPID);
@@ -201,38 +193,32 @@ void mtsPID::Configure(const std::string & filename)
         size_t index = 0;
         for (const auto & c : m_configuration) {
             if (c.index != index) {
-                CMN_LOG_CLASS_INIT_ERROR << "Configure " << this->GetName()
-                                         << ": index " << c.index << " doesn't match the position "
-                                         << index << " in configuration file \""
-                                         << filename << "\"\n" << std::endl;
+                this->Logger()->error("Configure {}: index {} doesn't match the position {} in configuration file \"{}\"",
+                                      this->GetName(), c.index, index, filename);
                 exit(EXIT_FAILURE);
             }
             ++index;
             if ((c.v_low_pass_cutoff <= 0.0) || (c.v_low_pass_cutoff > 1.0)) {
-                CMN_LOG_CLASS_INIT_ERROR << "Configure " << this->GetName()
-                                         << ": velocity low pass filter cut off value for " << c.index
-                                         << " must be in ]0, 1] range, found "
-                                         << c.v_low_pass_cutoff << " in configuration file \""
-                                         << filename << "\"\n" << std::endl;
+                this->Logger()->error("Configure {}: velocity low pass filter cut off value for {} must be in ]0, 1] range, found {} in configuration file \"{}\"",
+                                      this->GetName(), c.index, c.v_low_pass_cutoff, filename);
                 exit(EXIT_FAILURE);
             }
         }
 
     } catch (std::exception & e) {
-        CMN_LOG_CLASS_INIT_ERROR << "Configure " << this->GetName() << ": parsing file \""
-                                 << filename << "\", got error: " << e.what() << std::endl;
+        this->Logger()->error("Configure {}: parsing file \"{}\", got error: {}",
+                              this->GetName(), filename, e.what());
         exit(EXIT_FAILURE);
     } catch (...) {
-        CMN_LOG_CLASS_INIT_ERROR << "Configure " << this->GetName() << ": make sure the file \""
-                                 << filename << "\" is in JSON format" << std::endl;
+        this->Logger()->error("Configure {}: make sure the file \"{}\" is in JSON format",
+                              this->GetName(), filename);
         exit(EXIT_FAILURE);
     }
 
     m_number_of_joints = m_configuration.size();
     if (m_number_of_joints < 1) {
-        CMN_LOG_CLASS_INIT_ERROR << this->GetName()
-                                 << " Configure: invalid number of joints: "
-                                 << m_number_of_joints << std::endl;
+        this->Logger()->error("{} Configure: invalid number of joints: {}",
+                              this->GetName(), m_number_of_joints);
         exit(EXIT_FAILURE);
     }
 
@@ -315,8 +301,8 @@ void mtsPID::Startup(void)
         prmConfigurationJoint io_configuration_js;
         result = IO.configuration_js(io_configuration_js);
         if (!result) {
-            CMN_LOG_CLASS_INIT_ERROR << this->GetName() << " Startup: Robot interface isn't connected properly, unable to get joint configuration.  Function call returned: "
-                                     << result << std::endl;
+            this->Logger()->error("{} Startup: Robot interface isn't connected properly, unable to get joint configuration.  Function call returned: {}",
+                                  this->GetName(), result);
         } else {
             // check the types
             for (size_t index = 0;
@@ -324,26 +310,24 @@ void mtsPID::Startup(void)
                  ++index) {
                 if (io_configuration_js.Type().at(index) != m_configuration_js.Type().at(index)) {
                     std::string message = this->GetName() + " Startup: joint types from IO don't match types from configuration files for " + this->GetName();
-                    CMN_LOG_CLASS_INIT_ERROR << message << std::endl
-                                             << "From IO:     ";
+                    std::stringstream typesStream;
+                    typesStream << "From IO:     ";
                     for (size_t idx = 0; idx < io_configuration_js.Type().size(); idx++) {
-                        CMN_LOG_CLASS_INIT_ERROR << io_configuration_js.Type().at(idx);
+                        typesStream << io_configuration_js.Type().at(idx);
                         if (idx + 1 < io_configuration_js.Type().size()) {
-                            CMN_LOG_CLASS_INIT_ERROR << ", ";
+                            typesStream << ", ";
                         } else {
-                            CMN_LOG_CLASS_INIT_ERROR << "\n";
+                            typesStream << "\n";
                         }
                     }
-                    CMN_LOG_CLASS_INIT_ERROR << "From config: ";
+                    typesStream << "From config: ";
                     for (size_t idx = 0; idx < m_configuration_js.Type().size(); idx++) {
-                        CMN_LOG_CLASS_INIT_ERROR << m_configuration_js.Type().at(idx);
+                        typesStream << m_configuration_js.Type().at(idx);
                         if (idx + 1 < m_configuration_js.Type().size()) {
-                            CMN_LOG_CLASS_INIT_ERROR << ", ";
-                        } else {
-                            CMN_LOG_CLASS_INIT_ERROR << "\n";
+                            typesStream << ", ";
                         }
                     }
-                    CMN_LOG_CLASS_INIT_ERROR << std::endl;
+                    this->Logger()->error("{}\n{}", message, typesStream.str());
                     cmnThrow("PID::" + message);
                 }
             }
@@ -354,9 +338,10 @@ void mtsPID::Startup(void)
             if ((io_configuration_js.PositionMin().size() != (Eigen::Index)m_configuration_js.Name().size())
                 || (io_configuration_js.PositionMax().size() != (Eigen::Index)m_configuration_js.Name().size())) {
                 std::string message = this->GetName() + " Startup: min and max position vectors from IO don't have the correct size for " + this->GetName();
-                CMN_LOG_CLASS_INIT_ERROR << message << std::endl
-                                         << "IO configuration position min: " << io_configuration_js.PositionMin().transpose() << std::endl
-                                         << "IO configuration position max: " << io_configuration_js.PositionMax().transpose() << std::endl;
+                this->Logger()->error("{}\nIO configuration position min: {}\nIO configuration position max: {}",
+                                      message,
+                                      io_configuration_js.PositionMin().transpose(),
+                                      io_configuration_js.PositionMax().transpose());
                 cmnThrow("PID::" + message);
             } else {
                 m_configuration_js.PositionMin() = io_configuration_js.PositionMin();
@@ -370,9 +355,10 @@ void mtsPID::Startup(void)
             if ((io_configuration_js.EffortMin().size() != (Eigen::Index)m_configuration_js.Name().size())
                 || (io_configuration_js.EffortMax().size() != (Eigen::Index)m_configuration_js.Name().size())) {
                 std::string message = this->GetName() + " Startup: min and max effort vectors from IO don't have the correct size for " + this->GetName();
-                CMN_LOG_CLASS_INIT_ERROR << message << std::endl
-                                         << "IO configuration effort min: " << io_configuration_js.EffortMin().transpose() << std::endl
-                                         << "IO configuration effort max: " << io_configuration_js.EffortMax().transpose() << std::endl;
+                this->Logger()->error("{}\nIO configuration effort min: {}\nIO configuration effort max: {}",
+                                      message,
+                                      io_configuration_js.EffortMin().transpose(),
+                                      io_configuration_js.EffortMax().transpose());
                 cmnThrow("PID::" + message);
             } else {
                 m_configuration_js.EffortMin() = io_configuration_js.EffortMin();
@@ -384,19 +370,17 @@ void mtsPID::Startup(void)
             if (io_configuration_js.Name().size() == m_configuration_js.Name().size()) {
                 if (io_configuration_js.Name() != m_configuration_js.Name()) {
                     std::string message = this->GetName() + " Startup: joint names from IO don't match names from configuration files for " + this->GetName();
-                    CMN_LOG_CLASS_INIT_ERROR << message << std::endl
-                                             << "From IO:     " << cmnDataHumanReadable(io_configuration_js.Name())
-                                             << std::endl
-                                             << "From config: " << cmnDataHumanReadable(m_configuration_js.Name())
-                                             << std::endl;
+                    this->Logger()->error("{}\nFrom IO:     {}\nFrom config: {}",
+                                          message,
+                                          cmnDataHumanReadable(io_configuration_js.Name()),
+                                          cmnDataHumanReadable(m_configuration_js.Name()));
                     cmnThrow("PID::" + message);
                 }
             } else if (io_configuration_js.Name().size() == 0) {
                 // IO doesn't have proper names, let's configure them
                 IO.configure_js(m_configuration_js);
             }
-            CMN_LOG_CLASS_INIT_VERBOSE << "Startup: configuration_js:" << std::endl
-                                       << m_configuration_js << std::endl;
+            this->Logger()->debug("Startup: configuration_js:\n{}", m_configuration_js);
         }
     }
 }
@@ -631,11 +615,12 @@ void mtsPID::Run(void)
             for (size_t index = 0; index < m_number_of_joints; ++index) {
                 temp(index) = m_configuration.at(index).p_measured_setpoint_tolerance;
             }
-            CMN_LOG_CLASS_RUN_ERROR << message.str() << std::endl
-                                    << "errors:     " << m_error_state.Position().transpose() << std::endl
-                                    << "tolerances: " << temp.transpose() << std::endl
-                                    << "measured:   " << m_measured_js.Position().transpose() << std::endl
-                                    << "setpoint:   " << m_setpoint_js.Position().transpose() << std::endl;
+            this->Logger()->error("{}\nerrors:     {}\ntolerances: {}\nmeasured:   {}\nsetpoint:   {}",
+                                  message.str(),
+                                  m_error_state.Position().transpose(),
+                                  temp.transpose(),
+                                  m_measured_js.Position().transpose(),
+                                  m_setpoint_js.Position().transpose());
         }
     }
 
@@ -691,7 +676,7 @@ void mtsPID::configure(const mtsPIDConfiguration & configuration)
 
 void mtsPID::reset_controller(void)
 {
-    CMN_LOG_CLASS_RUN_VERBOSE << this->GetName() << " reset_controller" << std::endl;
+    this->Logger()->debug("{} reset_controller", this->GetName());
     m_error_state.Position().setZero();
     m_error_state.Velocity().setZero();
     m_error_state.Effort().setZero(); // disturbance
@@ -739,11 +724,11 @@ void mtsPID::servo_jp(const prmPositionJointSet & command)
                 message << this->GetName() << ": position limit, mask (1 for limit): "
                         << mPositionLimitFlag.transpose();
                 mInterface->SendWarning(message.str());
-                CMN_LOG_CLASS_RUN_WARNING << message.str()
-                                          << ", \n requested: " << m_setpoint_js.Position().transpose()
-                                          << ", \n lower limits: " << m_configuration_js.PositionMin().transpose()
-                                          << ", \n upper limits: " << m_configuration_js.PositionMax().transpose()
-                                          << std::endl;
+                this->Logger()->warn("{},\n requested: {},\n lower limits: {},\n upper limits: {}",
+                                     message.str(),
+                                     m_setpoint_js.Position().transpose(),
+                                     m_configuration_js.PositionMin().transpose(),
+                                     m_configuration_js.PositionMax().transpose());
             }
         }
     }
@@ -952,9 +937,8 @@ void mtsPID::ErrorEventHandler(const mtsMessage & message)
 bool mtsPID::SizeMismatch(const size_t size, const std::string & methodName)
 {
     if (size != m_number_of_joints) {
-        CMN_LOG_CLASS_INIT_ERROR << this->GetName() << " " << methodName << ": size mismatch, expected "
-                                 << m_number_of_joints << ", received "
-                                 << size << std::endl;
+        this->Logger()->error("{} {}: size mismatch, expected {}, received {}",
+                              this->GetName(), methodName, m_number_of_joints, size);
         this->enable(false);
         mInterface->SendError(this->GetName() + "::" + methodName + ": size mismatch (check cisstLog)");
         return true;
@@ -971,10 +955,8 @@ void mtsPID::CheckLowerUpper(const Eigen::ArrayXd& lower, const Eigen::ArrayXd& 
     }
 
     if ((lower >= upper).any()) {
-        CMN_LOG_CLASS_INIT_ERROR << this->GetName() << " " << methodName
-                                    << ": lower limit greater or equal to upper limit " << std::endl
-                                    << " - lower: " << lower.transpose() << std::endl
-                                    << " - upper: " << upper.transpose() << std::endl;
+        this->Logger()->error("{} {}: lower limit greater or equal to upper limit\n - lower: {}\n - upper: {}",
+                              this->GetName(), methodName, lower.transpose(), upper.transpose());
         mInterface->SendWarning(this->GetName() + "::" + methodName + ": lower limit greater or equal to upper limit");
     }
 }

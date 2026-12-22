@@ -17,8 +17,7 @@ mtsController::mtsController( const std::string& taskname,
 
   }
   else{
-    CMN_LOG_RUN_ERROR << "Failed to create interface Control for " << GetName()
-		      << std::endl;
+    this->Logger()->error("Failed to create interface Control for {}", GetName());
   }
 
   

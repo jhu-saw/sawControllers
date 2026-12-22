@@ -52,7 +52,7 @@ private:
 class CISST_EXPORT mtsPIDQtWidget: public QWidget, public mtsComponent
 {
     Q_OBJECT;
-    CMN_DECLARE_SERVICES(CMN_DYNAMIC_CREATION_ONEARG, CMN_LOG_ALLOW_DEFAULT);
+    CMN_DECLARE_SERVICES(CMN_DYNAMIC_CREATION_ONEARG);
 
 public:
     mtsPIDQtWidget(const std::string & componentName, unsigned int numberOfAxis,

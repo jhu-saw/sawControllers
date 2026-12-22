@@ -102,8 +102,7 @@ void mtsPIDQtWidget::GetConfiguration(void)
     // get configuration
     mtsExecutionResult result = PID.configuration(PID.m_configuration);
     if (!result) {
-        CMN_LOG_CLASS_INIT_ERROR << "GetConfiguration: Robot interface isn't connected properly, unable to get PID configuration.  Function call returned: "
-                                 << result << std::endl;
+        this->Logger()->error("GetConfiguration: Robot interface isn't connected properly, unable to get PID configuration.  Function call returned: {}", result);
         return;
     }
 
@@ -133,19 +132,18 @@ void mtsPIDQtWidget::GetConfiguration(void)
 
 void mtsPIDQtWidget::Configure(const std::string & filename)
 {
-    CMN_LOG_CLASS_INIT_VERBOSE << "Configure: " << filename << std::endl;
+    this->Logger()->debug("Configure: {}", filename);
 }
 
 
 void mtsPIDQtWidget::Startup(void)
 {
-    CMN_LOG_CLASS_INIT_VERBOSE << "mtsPIDQtWidget::Startup" << std::endl;
+    this->Logger()->debug("mtsPIDQtWidget::Startup");
     // get joint state just to compute conversion factors
     GetConfiguration();
     mtsExecutionResult result = PID.configuration_js(PID.m_configuration_js);
     if (!result) {
-        CMN_LOG_CLASS_INIT_ERROR << "Startup: Robot interface isn't connected properly, unable to get joint type.  Function call returned: "
-                                 << result << std::endl;
+        this->Logger()->error("Startup: Robot interface isn't connected properly, unable to get joint type.  Function call returned: {}", result);
         UnitFactor.setZero();
     } else {
         // set unitFactor;
@@ -167,7 +165,7 @@ void mtsPIDQtWidget::Startup(void)
 void mtsPIDQtWidget::Cleanup(void)
 {
     this->hide();
-    CMN_LOG_CLASS_INIT_VERBOSE << "mtsPIDQtWidget::Cleanup" << std::endl;
+    this->Logger()->debug("mtsPIDQtWidget::Cleanup");
 }
 
 
@@ -670,7 +668,7 @@ void mtsPIDQtWidget::setupUi(void)
 
 void mtsPIDQtWidget::ErrorEventHandler(const mtsMessage & message)
 {
-    CMN_LOG_CLASS_RUN_VERBOSE << "ErrorEventHandler: " << message << std::endl;
+    this->Logger()->debug("ErrorEventHandler: {}", message);
 }
 
 
