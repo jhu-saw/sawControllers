@@ -101,7 +101,11 @@ private slots:
 private:
     //! setup PID controller GUI
     void setupUi(void);
+    void samplePlot(void);
     int TimerPeriodInMilliseconds;
+    static constexpr int PlotSamplePeriodInMilliseconds = 10;
+    int DisplayTimerId = 0;
+    int PlotTimerId = 0;
 
     void ErrorEventHandler(const mtsMessage & message);
     void EnabledEventHandler(const bool & enable);

@@ -17,6 +17,7 @@
 #include <QCloseEvent>
 #include <QCoreApplication>
 #include <QFileDialog>
+#include <QTimerEvent>
 
 // cisst
 #include <cisstMultiTask/mtsInterfaceRequired.h>
@@ -93,7 +94,8 @@ void mtsPIDQtWidget::Init(void)
         interfaceRequired->AddEventHandlerWrite(&mtsPIDQtWidget::SetpointVUsedEventHandler, this, "setpoint_v_used");
     }
     setupUi();
-    startTimer(TimerPeriodInMilliseconds); // ms
+    DisplayTimerId = startTimer(TimerPeriodInMilliseconds);
+    PlotTimerId = startTimer(PlotSamplePeriodInMilliseconds, Qt::PreciseTimer);
 }
 
 
@@ -349,51 +351,67 @@ void mtsPIDQtWidget::SlotSetpointVUsedEventHandler(bool use)
 }
 
 
-void mtsPIDQtWidget::timerEvent(QTimerEvent * CMN_UNUSED(event))
+void mtsPIDQtWidget::samplePlot(void)
 {
-    // get data from the PID
-    PID.joints_enabled(JointsEnabled);
-    PID.measured_js(PID.m_measured_js);
-    PID.m_measured_js.Position() = PID.m_measured_js.Position().cwiseProduct(UnitFactor);
-    PID.m_measured_js.Velocity() = PID.m_measured_js.Velocity().cwiseProduct(UnitFactor);
-    PID.setpoint_js(PID.m_setpoint_js);
-    PID.m_setpoint_js.Position() = PID.m_setpoint_js.Position().cwiseProduct(UnitFactor);
-    bool has_setpoint_v = (PID.m_setpoint_js.Position().size() == PID.m_setpoint_js.Velocity().size());
-    if (has_setpoint_v) {
-        PID.m_setpoint_js.Velocity() = PID.m_setpoint_js.Velocity().cwiseProduct(UnitFactor);
+    // Sample independently of the slower GUI repaint timer.
+    const mtsExecutionResult measuredResult = PID.measured_js(PID.m_measured_js);
+    const mtsExecutionResult setpointResult = PID.setpoint_js(PID.m_setpoint_js);
+    const mtsExecutionResult errorResult = PID.error_state_measured_js(PID.m_error_state);
+    if (m_number_of_joints == 0) {
+        return;
     }
-    PID.error_state_measured_js(PID.m_error_state);
-    bool measuredSetpointCheckEnabled;
-    PID.measured_setpoint_check_enabled(measuredSetpointCheckEnabled);
-    bool positionLimitsEnforced;
-    PID.position_limits_enforced(positionLimitsEnforced);
+    if (measuredResult) {
+        PID.m_measured_js.Position() = PID.m_measured_js.Position().cwiseProduct(UnitFactor);
+        PID.m_measured_js.Velocity() = PID.m_measured_js.Velocity().cwiseProduct(UnitFactor);
+        signal_measured_p->appendPoint(Eigen::Vector2d(PID.m_measured_js.Timestamp(),
+            PID.m_measured_js.Position()(PlotIndex)));
+        signal_measured_v->appendPoint(Eigen::Vector2d(PID.m_measured_js.Timestamp(),
+            PID.m_measured_js.Velocity()(PlotIndex)));
+        // Negate effort to plot in the same direction as the setpoint.
+        signal_measured_f->appendPoint(Eigen::Vector2d(PID.m_measured_js.Timestamp(),
+            -PID.m_measured_js.Effort()(PlotIndex)));
+    }
+    if (setpointResult) {
+        PID.m_setpoint_js.Position() = PID.m_setpoint_js.Position().cwiseProduct(UnitFactor);
+        const bool has_setpoint_v = (PID.m_setpoint_js.Position().size() == PID.m_setpoint_js.Velocity().size());
+        if (has_setpoint_v) {
+            PID.m_setpoint_js.Velocity() = PID.m_setpoint_js.Velocity().cwiseProduct(UnitFactor);
+        }
+        signal_setpoint_p->appendPoint(Eigen::Vector2d(PID.m_setpoint_js.Timestamp(),
+            PID.m_setpoint_js.Position()(PlotIndex)));
+        signal_setpoint_v->appendPoint(Eigen::Vector2d(PID.m_setpoint_js.Timestamp(),
+            has_setpoint_v ? PID.m_setpoint_js.Velocity()(PlotIndex) : 0.0));
+        signal_setpoint_f->appendPoint(Eigen::Vector2d(PID.m_setpoint_js.Timestamp(),
+            -PID.m_setpoint_js.Effort()(PlotIndex)));
+    }
+    if (errorResult) {
+        signal_disturbance->appendPoint(Eigen::Vector2d(PID.m_error_state.Timestamp(),
+            -PID.m_error_state.Position()(PlotIndex)));
+    }
+}
 
-    // add data to plots (without displaying it)
-    signal_measured_p->appendPoint(Eigen::Vector2d(PID.m_measured_js.Timestamp(),
-        PID.m_measured_js.Position()(PlotIndex)));
-    signal_setpoint_p->appendPoint(Eigen::Vector2d(PID.m_setpoint_js.Timestamp(),
-        PID.m_setpoint_js.Position()(PlotIndex)));
-    signal_measured_v->appendPoint(Eigen::Vector2d(PID.m_measured_js.Timestamp(),
-        PID.m_measured_js.Velocity()(PlotIndex)));
-    if (has_setpoint_v) {
-    signal_setpoint_v->appendPoint(Eigen::Vector2d(PID.m_setpoint_js.Timestamp(),
-            PID.m_setpoint_js.Velocity()(PlotIndex)));
-    } else {
-    signal_setpoint_v->appendPoint(Eigen::Vector2d(PID.m_setpoint_js.Timestamp(),
-            0.0));
+
+void mtsPIDQtWidget::timerEvent(QTimerEvent * event)
+{
+    if (event->timerId() == PlotTimerId) {
+        samplePlot();
+        return;
     }
-    // negate effort to plot the same direction
-    signal_measured_f->appendPoint(Eigen::Vector2d(PID.m_measured_js.Timestamp(),
-        -PID.m_measured_js.Effort()(PlotIndex)));
-    signal_setpoint_f->appendPoint(Eigen::Vector2d(PID.m_setpoint_js.Timestamp(),
-        -PID.m_setpoint_js.Effort()(PlotIndex)));
-    signal_disturbance->appendPoint(Eigen::Vector2d(PID.m_error_state.Timestamp(),
-        -PID.m_error_state.Position()(PlotIndex)));
+    if (event->timerId() != DisplayTimerId) {
+        QWidget::timerEvent(event);
+        return;
+    }
 
     // make sure we should update the display
     if (this->isHidden()) {
         return;
     }
+
+    PID.joints_enabled(JointsEnabled);
+    bool measuredSetpointCheckEnabled = false;
+    PID.measured_setpoint_check_enabled(measuredSetpointCheckEnabled);
+    bool positionLimitsEnforced = false;
+    PID.position_limits_enforced(positionLimitsEnforced);
 
     // update GUI
     QVWJointsEnabled->setValue(JointsEnabled);
@@ -585,6 +603,10 @@ void mtsPIDQtWidget::setupUi(void)
 
     // plotting area
     QVPlot = new EigenQt::Plot2DWidget();
+    // Keep approximately one minute at the plot sampling rate, while showing
+    // the latest ten seconds. GUI controls still update at their own period.
+    QVPlot->setHistoryDuration(60.0, 1000.0 / PlotSamplePeriodInMilliseconds);
+    QVPlot->setLiveWindowDuration(10.0);
 
     EigenQt::Plot2D::Scale * scalePosition = QVPlot->addScale("positions");
     signal_measured_p = scalePosition->addSignal("measured");
